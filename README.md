@@ -3,6 +3,13 @@
 **End-to-end encrypted messaging for Android. No accounts, no server history, no
 edit button — and the entire system, relay included, is open source.**
 
+[![Download the APK](https://img.shields.io/badge/Download-APK%20(61%20MB)-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/itskeshavm-sketch/hush/releases/latest/download/hush-1.0.0-debug.apk)
+[![Build Android APK](https://github.com/itskeshavm-sketch/hush/actions/workflows/android.yml/badge.svg)](https://github.com/itskeshavm-sketch/hush/actions/workflows/android.yml)
+
+> **Not independently audited.** The design is written down and the tests are
+> real, but no third party has reviewed this code. Do not use it for anything
+> where being wrong is dangerous.
+
 You can run the relay yourself: on your laptop, on a home server, or on a free
 Cloudflare Worker. The relay hands out ciphertext and nothing else. It is about
 four hundred lines of Node with no database, and it physically has nowhere to
@@ -74,9 +81,11 @@ the transport, so an offer goes nowhere. The code is written to be finished;
 it is not finished. An earlier version of this README claimed calls were
 peer-to-peer, which was false, and the table above is the correction.
 
-The APKs in `dist/` are **debug-signed**. They install fine by sideload, but the
-Play Store will not accept them. See [Contributing](#contributing) if you want
-to produce your own signed build.
+The APK attached to the [latest
+release](https://github.com/itskeshavm-sketch/hush/releases/latest) is
+**debug-signed** and built by CI on every push to `modern`. It installs fine by
+sideload; the Play Store will not accept it. See
+[Contributing](#contributing) if you want to produce your own signed build.
 
 ---
 
@@ -209,8 +218,9 @@ nothing is fetched at runtime, and nothing is withheld.
   than a mystery binary.
 - **The wire protocol is here.** `shared/protocol.js` is the canonical
   definition, used by the Node relay, the Worker and the tests.
-- **The prebuilt APK is here.** `dist/` carries debug-signed builds. You can
-  read every line before you run it, and build your own from source instead.
+- **The prebuilt APK is a release asset.** CI builds it from the commit it is
+  attached to, so you can read every line before you run it, or build your own
+  from source instead.
 
 There is no telemetry, no analytics, no crash reporting, and no phone-home of
 any kind. The app talks to the relay you configured and to nothing else. The
@@ -290,6 +300,11 @@ The toolchain is not vendored.
 ```
 
 Outputs land in `dist/`.
+
+CI does the same build on Ubuntu with JDK 17 and Gradle 8.7, runs
+`testDebugUnitTest`, and attaches the APK to a release. That is the supported
+path if you do not have an Android SDK installed — see
+[`.github/workflows/android.yml`](.github/workflows/android.yml).
 
 The wrapper script exists for one reason: Gradle's Android tooling on Windows
 fails with *"The filename, directory name, or volume label syntax is incorrect"*
@@ -385,6 +400,11 @@ compute the same string and can compare it out of band.
 - The app refuses to downgrade to cleartext except on loopback.
 
 **What is not true, and cannot be:**
+
+- **It has not been independently audited.** The design is written down, the
+  tests are real, and the code is small enough to read — but no third party has
+  reviewed it. A threat model is not an audit, and this README should not be
+  mistaken for one.
 
 - **It is not untraceable.** No software is. The relay sees *who* connected
   when, and that A sent a 340-byte ciphertext to B. That metadata is inherent to

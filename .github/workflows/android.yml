@@ -1,0 +1,66 @@
+name: Build Android APK
+
+# The toolchain is not vendored, so the APK is built here rather than on a
+# contributor's machine. Every push to `modern` produces an installable debug
+# APK; a published release gets the same APK attached to it automatically.
+
+on:
+  push:
+    branches: ["modern"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Pinned to the Gradle version AGP 8.5.2 requires. There is no wrapper in
+      # the tree on purpose: one less binary, and CI always uses this number.
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon --no-configuration-cache
+
+      - name: Assemble debug APK
+        run: gradle :app:assembleDebug --no-daemon --no-configuration-cache
+
+      - name: Collect the APK
+        run: |
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/app-debug.apk \
+             "../out/hush-${GITHUB_SHA::7}-debug.apk"
+          ls -lh ../out
+
+      - name: Upload the APK as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hush-debug-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: Attach the APK to the release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
